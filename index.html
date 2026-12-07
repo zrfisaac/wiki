@@ -1,0 +1,226 @@
+<!-- # [ zrfisaac ] -->
+
+<!-- # [ about ] -->
+<!-- # - author : Isaac Caires Santana -->
+<!-- # . - email : zrfisaac@gmail.com -->
+<!-- # . - site : zrfisaac.github.io -->
+
+<!-- # [ html ] -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Wiki pessoal de Isaac Caires Santana.">
+		<title>ZRWIKI</title>
+		<link rel="icon" href="content/site-logo.webp">
+		<link rel="stylesheet" href="content/vendor/darcula.css">
+		<link rel="stylesheet" href="content/fontawesome/css/all.min.css">
+		<link rel="stylesheet" href="content/site-style.css?v=20261115-local-assets">
+		<link rel="stylesheet" href="content/wiki.css">
+		<link rel="stylesheet" href="content/harmonica.css?v=20261110-hohner-everywhere-v8">
+	</head>
+	<body class="wiki">
+    <div class="site-shell">
+        <header class="header">
+            <div class="container navigation">
+				<a class="brand" href="/">
+					<img src="content/site-logo.webp" alt="Logo ZRFISAAC">
+                    <span>
+                        <strong>ZRF</strong>ISAAC
+                        <small>Simples de entender, fácil de usar.</small>
+                    </span>
+                </a>
+
+                <!-- Docsify takes ownership of the first native nav element. -->
+                <div class="navigation-links" role="navigation" aria-label="Navegação principal">
+                    <a href="/">Início</a>
+                    <a href="/apps.html">Aplicativos</a>
+                    <a href="/games.html">Jogos</a>
+                    <a href="/programs.html">Programas</a>
+                    <a href="/contact.html">Contato</a>
+                    <a href="/resume.html">Currículo</a>
+                    <a href="#/" aria-current="page">WIKI</a>
+                </div>
+
+                <div class="language">
+                    <button class="language-button" type="button" aria-label="Idioma fixo: Português" disabled>PT <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+                </div>
+
+                <button class="menu-button" type="button" aria-label="Abrir menu"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+            </div>
+        </header>
+
+        <div class="wiki-toolbar" role="navigation" aria-label="Navegação da wiki">
+            <button class="button button-primary" type="button" id="wiki-home" disabled>
+                <i class="fa-solid fa-house" aria-hidden="true"></i> Home
+            </button>
+            <button class="button" type="button" id="wiki-back" disabled>
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar
+            </button>
+        </div>
+
+        <div id="app" role="status">Carregando a wiki…</div>
+
+        <footer id="contato" class="container footer">
+            <div>
+                <a class="brand" href="/">
+					<img src="content/site-logo.webp" alt="">
+                    <span><strong>ZRF</strong>ISAAC</span>
+                </a>
+                <p>Simples de entender, fácil de usar.</p>
+                <p>© 2026 Isaac Caires Santana.</p>
+            </div>
+
+            <div>
+                <h2>Navegação</h2>
+                <a href="/apps.html">Aplicativos</a>
+                <a href="/programs.html">Programas</a>
+                <a href="/games.html">Jogos</a>
+                <a href="/privacy.html">Privacidade</a>
+                <a href="#/">WIKI</a>
+            </div>
+
+            <div>
+                <h2>Conecte-se</h2>
+                <a href="https://github.com/zrfisaac">GitHub</a>
+                <a href="https://linkedin.com/in/zrfisaac">LinkedIn</a>
+                <a href="https://youtube.com/@zrfisaac">YouTube</a>
+                <a href="mailto:zrfisaac@gmail.com">E-mail</a>
+            </div>
+
+            <div>
+                <h2>Contato</h2>
+                <p>Tem uma ideia ou oportunidade?</p>
+                <a class="button button-primary" href="https://wa.me/5571983980801">Fale comigo <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            </div>
+        </footer>
+    </div>
+
+		<script src="content/site.js?v=20261115-local-assets" defer></script>
+		<script src="content/vendor/chart.umd.min.js"></script>
+		<script src="content/chartjs.js?v=20261116-v5"></script>
+
+		<!-- # : - script -->
+		<script>
+			<!-- # : - docsify - config -->
+			const wikiHome = document.getElementById('wiki-home');
+			wikiHome.addEventListener('click', function () {
+				location.hash = '#/';
+			});
+
+			const wikiBack = document.getElementById('wiki-back');
+			wikiBack.addEventListener('click', function () {
+				const route = location.hash.split('?')[0];
+				if (['', '#/', '#/README', '#/README.md'].includes(route)) {
+					return;
+				}
+
+				if (history.length > 1) {
+					history.back();
+				} else {
+					location.hash = '#/';
+				}
+			});
+
+			window.$docsify = {
+				name: 'WIKI',
+				auto2top: true,
+				loadSidebar: false,
+				plugins: [
+					function (hook, vm) {
+						hook.doneEach(function () {
+							const isHome = ['/', '/README', '/README.md'].includes(vm.route.path);
+							wikiBack.disabled = isHome;
+							wikiHome.disabled = isHome;
+							if (/(?:^|\/)README(?:\.md)?$/i.test(vm.route.path) || vm.route.path.endsWith('/')) {
+								document.querySelector('.markdown-section > h1 + ul')?.classList.add('wiki-index');
+							}
+						});
+					},
+					window.docsifyChartPlugin,
+				],
+				maxLevel: 0,
+				subMaxLevel: 3,
+				search: {
+					placeholder: 'Type to search',
+					noData: 'No results found',
+					depth: 2,
+				},
+				copyCode: {
+					buttonText: 'Copiar',
+					errorText: 'Erro',
+					successText: 'Copiado',
+				},
+			};
+		</script>
+
+		<!-- # : - docsify -->
+		<script src="content/harmonica.js?v=20261115-sql-tabstops-v1"></script>
+		<script src="content/vendor/docsify/docsify.min.js"></script>
+
+		<!-- # : - docsify - extra -->
+		<script src="content/vendor/docsify/zoom-image.min.js"></script>
+		<script src="content/vendor/docsify/search.min.js"></script>
+		<script src="content/vendor/docsify-copy-code/docsify-copy-code.min.js"></script>
+
+		<!-- # : - docsify - code -->
+		<script src="content/vendor/prismjs/components/prism-core.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-clike.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-markup.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-javascript.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-markup-templating.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-apacheconf.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-aspnet.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-bash.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-batch.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-c.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-csharp.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-cpp.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-css.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-csv.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-cobol.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-dart.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-docker.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-gdscript.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-git.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-go.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-ini.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-java.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-json.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-lua.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-makefile.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-mongodb.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-nasm.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-nsis.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-pascal.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-powershell.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-php.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-python.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-regex.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-ruby.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-rust.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-sql.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-swift.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-typescript.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-visual-basic.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-wasm.min.js"></script>
+		<script src="content/vendor/prismjs/components/prism-yaml.min.js"></script>
+
+		<!-- # : - docsify - katex -->
+		<script src="content/vendor/katex/dist/katex.min.js"></script>
+		<link rel="stylesheet" href="content/vendor/katex/dist/katex.min.css" />
+		<script src="content/vendor/docsify-latex/docsify-latex.min.js"></script>
+
+		<!-- # : - docsify - mermaid -->
+		<script src="content/vendor/mermaid/mermaid.min.js"></script>
+		<script>
+			window.mermaid.initialize({
+				startOnLoad: true,
+				theme: 'dark'
+			});
+		</script>
+		<script src="content/vendor/docsify-mermaid/docsify-mermaid.js"></script>
+
+	</body>
+</html>
