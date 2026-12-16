@@ -17,7 +17,7 @@
 		<link rel="stylesheet" href="content/vendor/darcula.css">
 		<link rel="stylesheet" href="content/fontawesome/css/all.min.css">
 		<link rel="stylesheet" href="content/site-style.css?v=20261115-local-assets">
-		<link rel="stylesheet" href="content/wiki.css">
+		<link rel="stylesheet" href="content/wiki.css?v=link-lists">
 		<link rel="stylesheet" href="content/harmonica.css?v=20261110-hohner-everywhere-v8">
 	</head>
 	<body class="wiki">
@@ -133,9 +133,14 @@
 							const isHome = ['/', '/README', '/README.md'].includes(vm.route.path);
 							wikiBack.disabled = isHome;
 							wikiHome.disabled = isHome;
-							if (/(?:^|\/)README(?:\.md)?$/i.test(vm.route.path) || vm.route.path.endsWith('/')) {
-								document.querySelector('.markdown-section > h1 + ul')?.classList.add('wiki-index');
-							}
+							document.querySelectorAll('.markdown-section ul').forEach(function (list) {
+								const items = [...list.children];
+								const isLinkList = items.length > 0 && items.every(function (item) {
+									const link = item.querySelector(':scope > a:only-child, :scope > p:only-child > a:only-child');
+									return link && item.textContent.trim() === link.textContent.trim();
+								});
+								list.classList.toggle('wiki-index', isLinkList);
+							});
 						});
 					},
 					window.docsifyChartPlugin,
@@ -156,7 +161,7 @@
 		</script>
 
 		<!-- # : - docsify -->
-		<script src="content/harmonica.js?v=20261115-sql-tabstops-v1"></script>
+		<script src="content/harmonica.js?v=playback-toggle"></script>
 		<script src="content/vendor/docsify/docsify.min.js"></script>
 
 		<!-- # : - docsify - extra -->

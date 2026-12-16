@@ -146,14 +146,19 @@
     cursor: default;
 }
 
-.wiki .markdown-section > ul.wiki-index {
+.wiki .markdown-section ul.wiki-index:not(.tablatura-list) {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
     gap: 12px;
     list-style: none;
     padding: 0;
 
-    & > li > a {
+    & > li > p {
+        margin: 0;
+    }
+
+    & > li > a,
+    & > li > p > a {
         display: flex;
         align-items: center;
         gap: 0.35em;
@@ -165,7 +170,8 @@
         color: var(--text);
     }
 
-    & > li > a:hover {
+    & > li > a:hover,
+    & > li > p > a:hover {
         background: var(--surface-light);
         border-color: var(--accent-light);
     }

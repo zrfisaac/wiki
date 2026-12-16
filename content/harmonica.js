@@ -21,6 +21,7 @@
     const HOLD_PER_EXTRA_SPACE = 0.16;
     const PAUSE_PER_UNDERSCORE = 0.2;
     const TAB_NOTE_OCTAVE = 0.75;
+    let activePlayback = null;
 
     function getPlaybackFrequency(note, multiplier) {
         const octaveMultiplier = /^-?\d/.test(note) ? TAB_NOTE_OCTAVE : 1;
@@ -41,7 +42,11 @@
                     if (!response.ok) throw new Error(`Harmonica sample unavailable: ${sampleName}`);
                     return response.arrayBuffer();
                 })
-                .then((data) => context.decodeAudioData(data)));
+                .then((data) => context.decodeAudioData(data))
+                .catch((error) => {
+                    harmonicaBuffers.delete(sampleName);
+                    throw error;
+                }));
         }
         return harmonicaBuffers.get(sampleName);
     }
@@ -52,7 +57,18 @@
         ), Object.keys(HARMONICA_SAMPLES)[0]);
     }
 
-    async function playSampledHarmonica(button, events, context, multiplier) {
+    function stopPlayback() {
+        const playback = activePlayback;
+        activePlayback = null;
+        playback.button.classList.remove('is-playing');
+        playback.sources.forEach((source) => {
+            source.onended = null;
+            source.stop();
+        });
+        playback.sources.clear();
+    }
+
+    async function playSampledHarmonica(playback, events, context, multiplier) {
         const noteEvents = events.filter((event) => event.type === 'note');
         const sampleForNote = new Map();
         noteEvents.forEach((event) => event.notes.forEach((note) => {
@@ -61,8 +77,12 @@
         }));
         try {
             const sampleNames = [...new Set(sampleForNote.values())];
-            const buffers = new Map(await Promise.all(sampleNames.map(async (name) => [name, await loadHarmonicaBuffer(context, name)])));
-            await context.resume();
+            const [, samples] = await Promise.all([
+                context.resume(),
+                Promise.all(sampleNames.map(async (name) => [name, await loadHarmonicaBuffer(context, name)])),
+            ]);
+            if (activePlayback !== playback) return;
+            const buffers = new Map(samples);
             let start = context.currentTime + 0.04;
             events.forEach((event) => {
                 if (event.type === 'pause') {
@@ -81,14 +101,20 @@
                     envelope.gain.exponentialRampToValueAtTime(0.72, start + 0.012);
                     envelope.gain.setValueAtTime(0.72, start + Math.max(0.013, event.duration - 0.025));
                     envelope.gain.exponentialRampToValueAtTime(0.0001, start + event.duration);
+                    source.onended = () => {
+                        playback.sources.delete(source);
+                        if (activePlayback === playback && !playback.sources.size) stopPlayback();
+                    };
                     source.start(start);
+                    playback.sources.add(source);
                     source.stop(start + event.duration + 0.01);
                 });
                 start += event.duration;
             });
-            button.classList.add('is-playing');
-            window.setTimeout(() => button.classList.remove('is-playing'), Math.max(250, (start - context.currentTime) * 1000));
+            if (!playback.sources.size) stopPlayback();
         } catch (error) {
+            if (activePlayback !== playback) return;
+            stopPlayback();
             console.error('Unable to play Hohner Special 20 samples.', error);
         }
     }
@@ -224,15 +250,20 @@
     }
 
     function playLine(button, line) {
+        if (activePlayback) {
+            stopPlayback();
+            return;
+        }
         const AudioContext = window.AudioContext || window.webkitAudioContext;
         if (!AudioContext) return;
         const context = window.harmonicaAudioContext || (window.harmonicaAudioContext = new AudioContext());
-        context.resume();
         const events = JSON.parse(line.dataset.events);
         const player = line.closest ? line.closest('.harmonica-player') : null;
         const tuning = ((player ? player.dataset.tuning : line.dataset.tuning) || 'C').toLowerCase();
         const multiplier = Math.pow(2, (TUNING_OFFSETS[tuning] || 0) / 12);
-        playSampledHarmonica(button, events, context, multiplier);
+        activePlayback = { button, sources: new Set() };
+        button.classList.add('is-playing');
+        playSampledHarmonica(activePlayback, events, context, multiplier);
     }
 
     function playTableNote(button, value) {
@@ -306,7 +337,7 @@
         hook.doneEach(() => {
             document.querySelector('.harmonica-song-play')?.remove();
             const route = (window.location.hash || '').split('?')[0].toLowerCase();
-            const isSongPage = route.startsWith('#/harmonica/tablatura/')
+            const isSongPage = /^#\/(?:harmonica\/)?tablatura\//.test(route)
                 && !route.endsWith('/readme')
                 && document.querySelector('.markdown-section .harmonica-player');
             if (isSongPage) {
@@ -328,7 +359,7 @@
             });
             bindClickableNotes();
             document.querySelectorAll('.markdown-section ul').forEach((list) => {
-                if ([...list.querySelectorAll('a')].some((link) => link.href.includes('/harmonica/tablatura/'))) {
+                if ([...list.querySelectorAll('a')].some((link) => /#\/(?:harmonica\/)?tablatura\/(?!README(?:\.md)?(?:[?#]|$))[^/?#]+/i.test(link.hash))) {
                     list.classList.add('tablatura-list');
                 }
             });

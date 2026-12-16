@@ -1,3 +1,0 @@
-# 🌐 Web
-
-- [🌐 DNS](web/dns)
