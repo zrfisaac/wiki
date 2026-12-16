@@ -1,5 +1,7 @@
 # 🎺 You Raise Me Up
 
+### Verso 1
+
 ```harmonica
  3      4  -4    5 
 When I am down 
@@ -21,8 +23,11 @@ And wait here-in, in silence
 
   4  6   -5      5       -5     5   -4     4     -3     4 
 Until you come and sit a-while with me 
+```
 
+### Refrão
 
+```harmonica
    6     -6     -7    7     -7  -7  -6    6    -5       6    5 
 You raise me up,    so I can stand on mountains 
 

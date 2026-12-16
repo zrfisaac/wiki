@@ -1,5 +1,7 @@
 # 🎺 Anunciação
 
+### Verso 1
+
 ```harmonicac
 ​6  -6  -7  7 -7 -6   6   5   6    -6 6  -6  -6
 ​Na bruma leve das paixões que vem de dentro
@@ -12,15 +14,21 @@
 
 ​6   -6   -7 7   -7 -6  6   5   -7  -6 6   6
 ​E o sol quarando nossas roupas no varal
+```
 
+### Refrão
 
+```harmonicac
 ​6   -8  8   -7  -6 7  -7  5  6    -6    6  6
 ​Tu vens tu vens eu já escuto os teus sinais
 
 ​6   -8  8   -7  -6  7 -7  5  6    -6    6  6
 ​Tu vens tu vens eu já escuto os teus sinais
+```
 
+### Verso 2
 
+```harmonicac
 ​6 -6  -7    7  -7 -6 6   5   6   -6 6  -6 -6
 ​A voz de um anjo susurrou no meu ouvido
 

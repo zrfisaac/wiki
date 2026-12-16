@@ -4,6 +4,20 @@
     margin: 24px 0;
 }
 
+.wiki .markdown-section h3:has(+ .harmonica-player) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 8px;
+    color: var(--muted);
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.wiki .markdown-section h3 + .harmonica-player {
+    margin-top: 8px;
+}
+
 .wiki .harmonica-line {
     display: flex;
     align-items: flex-start;
@@ -16,42 +30,46 @@
     border-top: 1px solid var(--border);
 }
 
+.wiki :is(.harmonica-song-play, .harmonica-block-play, .harmonica-play) {
+    border: 1px solid var(--play-border);
+    background: var(--surface-light);
+    color: var(--play-color);
+    cursor: pointer;
+}
+
+.wiki :is(.harmonica-song-play, .harmonica-block-play, .harmonica-play):is(:hover, .is-playing) {
+    background: var(--play-color);
+    color: var(--background);
+}
+
 .wiki .harmonica-song-play {
+    --play-color: var(--theme-color);
+    --play-border: var(--accent-light);
     display: inline-flex;
     align-items: center;
     gap: 8px;
     margin: 0 0 18px;
     padding: 9px 16px;
-    border: 1px solid var(--border-accent);
     border-radius: 999px;
-    background: var(--surface-light);
-    color: var(--theme-color);
     font: inherit;
-    cursor: pointer;
 }
 
-.wiki .harmonica-song-play:hover,
-.wiki .harmonica-song-play.is-playing {
-    background: var(--theme-color);
-    color: var(--background);
+.wiki .harmonica-block-play {
+    --play-color: #8ebcff;
+    --play-border: #4b75ad;
 }
 
 .wiki .harmonica-play {
+    --play-color: var(--muted);
+    --play-border: #596b86;
+}
+
+.wiki :is(.harmonica-play, .harmonica-block-play) {
     flex: 0 0 34px;
     width: 34px;
     height: 34px;
     padding: 0;
-    border: 1px solid var(--border-accent);
     border-radius: 50%;
-    background: var(--surface-light);
-    color: var(--theme-color);
-    cursor: pointer;
-}
-
-.wiki .harmonica-play:hover,
-.wiki .harmonica-play.is-playing {
-    background: var(--theme-color);
-    color: var(--background);
 }
 
 .wiki .harmonica-line-content {

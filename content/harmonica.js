@@ -5,7 +5,7 @@
         "-1'": 311.13, "-2'": 369.99, "-2''": 349.23, "-3'": 466.16, "-3''": 440.00,
         "-7'": 932.33, '1*': 311.13, '4*': 622.25, '5*': 739.99,
         '1': 261.63, '2': 329.63, '3': 392.00, '4': 523.25, '5': 659.25,
-        '6': 783.99, '7': 1046.50, '8': 1318.51, '9': 1567.98, '10': 2093.00,
+        '6': 783.99, '7': 1046.50, '8': 1318.51, '9': 1567.98, '10': 2093.00, "10'": 1975.53,
         'c': 261.63, 'd': 293.66, 'e': 329.63, 'f': 349.23, 'g': 392.00, 'a': 440.00, 'b': 493.88,
         'c#': 277.18, 'db': 277.18, 'd#': 311.13, 'eb': 311.13, 'f#': 369.99, 'gb': 369.99, 'g#': 415.30, 'ab': 415.30, 'a#': 466.16, 'bb': 466.16,
         'sol': 392.00, 'lá♭': 415.30, 'lá': 440.00, 'si♭': 466.16, 'si': 493.88,
@@ -21,6 +21,7 @@
     const HOLD_PER_EXTRA_SPACE = 0.16;
     const PAUSE_PER_UNDERSCORE = 0.2;
     const TAB_NOTE_OCTAVE = 0.75;
+    const TAB_TOKEN_PATTERN = /(-?\(\d+\)|-?\d+(?:''|'|\*)?|[A-Ga-g](?:#|b)?|_+)(?::(\d+(?:\.\d+)?))?/g;
     let activePlayback = null;
 
     function getPlaybackFrequency(note, multiplier) {
@@ -146,17 +147,16 @@
         return { label: `${value}${getOctave(frequency)}`, frequency };
     }
 
-    function parseEvents(source) {
+    function parseEvents(source, beatDuration) {
         const events = [];
-        const tokenPattern = /-?\(\d+\)|-?\d+(?:''|'|\*)?|[A-Ga-g](?:#|b)?|_+/g;
-        let match;
         let previousEnd = null;
 
-        while ((match = tokenPattern.exec(source)) !== null) {
-            const token = match[0];
+        for (const match of source.matchAll(TAB_TOKEN_PATTERN)) {
+            const [notation, token, beats] = match;
             const gapBefore = previousEnd === null ? match.index : match.index - previousEnd;
+            const duration = beatDuration && beatDuration * (Number(beats) || 1);
             if (token[0] === '_') {
-                events.push({ type: 'pause', value: token, duration: PAUSE_PER_UNDERSCORE * token.length });
+                events.push({ type: 'pause', value: token, duration: duration || PAUSE_PER_UNDERSCORE * token.length });
             } else {
                 const chord = token.match(/^(-?)\((\d+)\)$/);
                 const notes = chord ? chord[2].split('').map((note) => `${chord[1]}${note}`) : [token];
@@ -164,18 +164,16 @@
                     type: 'note',
                     value: token,
                     notes,
-                    duration: NOTE_DURATION + Math.max(0, gapBefore - 1) * HOLD_PER_EXTRA_SPACE,
+                    duration: duration || NOTE_DURATION + Math.max(0, gapBefore - 1) * HOLD_PER_EXTRA_SPACE,
                 });
             }
-            previousEnd = match.index + token.length;
+            previousEnd = match.index + notation.length;
         }
         return events;
     }
 
     function isNoteLine(value) {
-        const tokenPattern = /-?\(\d+\)|-?\d+(?:''|'|\*)?|[A-Ga-g](?:#|b)?|_+/g;
-        const tokens = value.match(tokenPattern);
-        return Boolean(tokens && tokens.length && value.replace(tokenPattern, '').trim() === '');
+        return Boolean(value && value.replace(TAB_TOKEN_PATTERN, '').trim() === '');
     }
 
     function expandTabsAtTabStops(code, tabWidth) {
@@ -194,11 +192,11 @@
         }).join('');
     }
 
-    function renderLine(notes, lyric, index, tuning, stanzaBreak) {
-        const events = parseEvents(notes);
+    function renderLine(notes, lyric, index, tuning, stanzaBreak, beatDuration) {
+        const events = parseEvents(notes, beatDuration);
         const noteMarkup = events.map((event) => {
             const textWidth = 12 + event.value.length * 8;
-            const durationWidth = Math.round(28 * event.duration / NOTE_DURATION);
+            const durationWidth = Math.round(28 * event.duration / (beatDuration || NOTE_DURATION));
             const width = Math.min(140, Math.max(28, textWidth, durationWidth));
             return `<span class="harmonica-note${event.type === 'pause' ? ' is-pause' : ''}" style="--harmonica-note-width:${width}px">${escapeHtml(event.value)}</span>`;
         }).join('');
@@ -208,7 +206,7 @@
         </div>`;
     }
 
-    function renderBlock(source, tuning, stanzaBreak) {
+    function renderBlock(source, tuning, stanzaBreak, beatDuration) {
         const lines = source.split(/\r?\n/);
         const rows = [];
         let pendingNotes = null;
@@ -229,21 +227,21 @@
                 return;
             }
             if (isNoteLine(value)) {
-                rows.push(renderLine(pendingNotes, '', lineIndex, tuning, pendingStanzaBreak));
+                rows.push(renderLine(pendingNotes, '', lineIndex, tuning, pendingStanzaBreak, beatDuration));
                 pendingNotes = line;
                 pendingStanzaBreak = blankLineCount >= 2;
                 blankLineCount = 0;
                 lineIndex += 1;
                 return;
             }
-            rows.push(renderLine(pendingNotes, value, lineIndex, tuning, pendingStanzaBreak));
+            rows.push(renderLine(pendingNotes, value, lineIndex, tuning, pendingStanzaBreak, beatDuration));
             pendingNotes = null;
             pendingStanzaBreak = false;
             blankLineCount = 0;
             lineIndex += 1;
         });
 
-        if (pendingNotes !== null) rows.push(renderLine(pendingNotes, '', lineIndex, tuning, pendingStanzaBreak));
+        if (pendingNotes !== null) rows.push(renderLine(pendingNotes, '', lineIndex, tuning, pendingStanzaBreak, beatDuration));
         const key = tuning.toUpperCase();
         const playerClass = stanzaBreak ? 'harmonica-player is-stanza-break' : 'harmonica-player';
         return `<div class="${playerClass}" data-tuning="${key}" role="group" aria-label="Tablatura de harmonica em ${key}">${rows.join('')}</div>`;
@@ -266,7 +264,7 @@
         playSampledHarmonica(activePlayback, events, context, multiplier);
     }
 
-    function playTableNote(button, value) {
+    function playTableNote(button, value, tuning = 'C') {
         const token = value.trim();
         if (!getNoteFrequency(token) && !/^-?\d+$/.test(token)) return;
         const isHarmonicaOverview = window.location.hash.toLowerCase().includes('/harmonica/readme');
@@ -274,20 +272,69 @@
         playLine(button, {
             dataset: {
                 events: JSON.stringify([{ type: 'note', value: token, notes: [token], duration: tableNoteDuration }]),
-                tuning: 'C',
+                tuning,
             },
             closest: () => null,
         });
     }
 
-    function playSong(button) {
-        const lines = [...document.querySelectorAll('.markdown-section .harmonica-line')];
+    function playBlocks(button, players) {
+        const lines = players.flatMap((player) => [...player.querySelectorAll('.harmonica-line')]);
         if (!lines.length) return;
         const events = lines.flatMap((line) => JSON.parse(line.dataset.events));
-        const firstPlayer = lines[0].closest('.harmonica-player');
         playLine(button, {
             dataset: { events: JSON.stringify(events) },
-            closest: () => firstPlayer,
+            closest: () => players[0],
+        });
+    }
+
+    function addSongButtons(section) {
+        const versions = new Map();
+        let heading = null;
+        section.querySelectorAll(':scope > h1, :scope > h2, .harmonica-player').forEach((element) => {
+            if (element.matches('h1, h2')) {
+                heading = element;
+                return;
+            }
+            if (!versions.has(heading)) versions.set(heading, []);
+            versions.get(heading).push(element);
+        });
+
+        versions.forEach((players, title) => {
+            const firstPlayer = players[0];
+            const tuning = (firstPlayer.dataset.tuning || 'C').toUpperCase();
+            const name = title?.matches('h2') ? title.textContent.trim() : 'música';
+            const button = document.createElement('button');
+            button.className = 'harmonica-song-play';
+            button.type = 'button';
+            button.setAttribute('aria-label', `Reproduzir ${name} em ${tuning}`);
+            button.innerHTML = `<i class="fa-solid fa-play" aria-hidden="true"></i><span>Harmonica ${tuning}</span>`;
+            if (title) {
+                title.after(button);
+            } else {
+                firstPlayer.previousElementSibling.before(button);
+            }
+            button.addEventListener('click', () => playBlocks(button, players));
+        });
+    }
+
+    function addBlockButtons(section) {
+        section.querySelectorAll('.harmonica-player').forEach((player) => {
+            let heading = player.previousElementSibling;
+            if (!heading?.matches('h3')) {
+                heading = document.createElement('h3');
+                heading.textContent = 'Verso';
+                player.before(heading);
+            }
+            if (heading.querySelector('.harmonica-block-play')) return;
+
+            const button = document.createElement('button');
+            button.className = 'harmonica-block-play';
+            button.type = 'button';
+            button.setAttribute('aria-label', `Reproduzir trecho: ${heading.textContent.trim()}`);
+            button.innerHTML = '<i class="fa-solid fa-play" aria-hidden="true"></i>';
+            heading.prepend(button);
+            button.addEventListener('click', () => playBlocks(button, [player]));
         });
     }
 
@@ -316,7 +363,7 @@
             note.dataset.harmonicaBound = 'true';
             note.setAttribute('role', 'button');
             note.setAttribute('tabindex', '0');
-            const play = () => playTableNote(note, note.textContent);
+            const play = () => playTableNote(note, note.textContent, note.closest('.harmonica-player')?.dataset.tuning);
             note.addEventListener('click', play);
             note.addEventListener('keydown', (event) => {
                 if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); play(); }
@@ -328,29 +375,22 @@
         hook.beforeEach((markdown) => {
             const displayMarkdown = markdown.replace(/(^|\r?\n)(```sql[^\r\n]*\r?\n)([\s\S]*?)(\r?\n```)/gi,
                 (match, prefix, openingFence, source, closingFence) => `${prefix}${openingFence}${expandTabsAtTabStops(source, 4)}${closingFence}`);
-            return displayMarkdown.replace(/```(harmonica|harmonicac|harmonicag|harmonicaa)\s*\n([\s\S]*?)\n```/gi, (match, language, source, offset, fullMarkdown) => {
+            return displayMarkdown.replace(/```(harmonica[cga]?)(?:[ \t]+bpm=([1-9]\d{0,2}))?\s*\n([\s\S]*?)\n```/gi, (match, language, bpm, source, offset, fullMarkdown) => {
                 const beforeBlock = fullMarkdown.slice(0, offset);
                 const stanzaBreak = /(?:\r?\n[ \t]*){3,}$/.test(beforeBlock);
-                return renderBlock(source, language.replace('harmonica', '') || 'c', stanzaBreak);
+                const beatDuration = bpm ? 60 / Number(bpm) : undefined;
+                return renderBlock(source, language.toLowerCase().slice('harmonica'.length) || 'c', stanzaBreak, beatDuration);
             });
         });
         hook.doneEach(() => {
-            document.querySelector('.harmonica-song-play')?.remove();
+            const section = document.querySelector('.markdown-section');
+            section?.querySelectorAll('.harmonica-song-play').forEach((button) => button.remove());
             const route = (window.location.hash || '').split('?')[0].toLowerCase();
             const isSongPage = /^#\/(?:harmonica\/)?tablatura\//.test(route)
-                && !route.endsWith('/readme')
-                && document.querySelector('.markdown-section .harmonica-player');
-            if (isSongPage) {
-                const firstPlayer = document.querySelector('.markdown-section .harmonica-player');
-                const songTuning = (firstPlayer.dataset.tuning || 'C').toUpperCase();
-                const songInstrument = 'Harmonica';
-                const songButton = document.createElement('button');
-                songButton.className = 'harmonica-song-play';
-                songButton.type = 'button';
-                songButton.setAttribute('aria-label', `Reproduzir música em ${songTuning}`);
-                songButton.innerHTML = `<i class="fa-solid fa-play" aria-hidden="true"></i><span>${songInstrument} ${songTuning}</span>`;
-                firstPlayer.parentElement.insertBefore(songButton, firstPlayer);
-                songButton.addEventListener('click', () => playSong(songButton));
+                && !route.endsWith('/readme');
+            if (isSongPage && section) {
+                addBlockButtons(section);
+                addSongButtons(section);
             }
             document.querySelectorAll('.harmonica-play').forEach((button) => {
                 if (button.dataset.bound) return;
